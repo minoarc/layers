@@ -29,8 +29,9 @@ the exported layer bytes.
 
 The presentation previews ordinary tiled layers and their cell/layer order;
 it does not simulate affine transforms, text layers, sprites, special blend
-modes or the console's global palette conflicts. The public layer format is
-new: the console does not yet contain a native RLAY loader. Raw entries use
+modes or the console's global palette conflicts. The console repository provides a native reader in
+`firmware/include/minoarc_rlay.h` and four editable maps in `demos/layers_demo/`.
+Run `make test-rlay-parity` there to compare presentation and compositor pixels. Raw entries use
 the documented Minoarc tile word.
 
 ## Build and test

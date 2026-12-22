@@ -49,8 +49,10 @@ export function writeRlay(map) {
 }
 export function readRlay(bytes) {
   const chunks = readChunks(bytes,'RLAY'), versions = chunks.filter(c=>c.tag==='DVER'), names = chunks.filter(c=>c.tag==='NAME');
-  requireMap(versions.length === 1 && versions[0].data.length === 4 && new DataView(versions[0].data.buffer).getUint32(0,true) === 1, 'Unsupported RLAY version');
+  requireMap(versions.length === 1 && versions[0].data.length === 4 && new DataView(versions[0].data.buffer,versions[0].data.byteOffset).getUint32(0,true) === 1, 'Unsupported RLAY version');
   requireMap(names.length === 1, 'RLAY requires one NAME');
+  const body = chunks.findIndex(c=>c.tag==='LAYR');
+  requireMap(body>chunks.indexOf(names[0]) && body>chunks.indexOf(versions[0]), 'Layer metadata must precede LAYR');
   const map = { name: decMap.decode(names[0].data), layer: null };
   for (const {tag,data:b} of chunks) {
     if (tag !== 'LAYR') continue;
