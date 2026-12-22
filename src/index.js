@@ -4,5 +4,6 @@ import { defaultPalette } from './quantize.js';
 import { valueToArgb } from './pixels.js';
 import { readRgfx, bankColours, animEntryAt } from './rgfx.js';
 import { makeLayerFile, readRlay, writeRlay, resizeMapLayer, tileEntry, rawLayer, resolveImage, cellAt } from './map.js';
-const LAYERS = { readRgfx, bankColours, animEntryAt, valueToArgb, makeLayerFile, readRlay, writeRlay, resizeMapLayer, tileEntry, rawLayer, resolveImage, cellAt };
+import { layerOffsets, layerBounds, tilePixels, presentLayers } from './presentation.js';
+const LAYERS = { layerOffsets, layerBounds, tilePixels, presentLayers, readRgfx, bankColours, animEntryAt, valueToArgb, makeLayerFile, readRlay, writeRlay, resizeMapLayer, tileEntry, rawLayer, resolveImage, cellAt };
 export default LAYERS;
