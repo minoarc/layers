@@ -74,6 +74,8 @@ export function readRlay(bytes) {
   const version=versions.length===1&&versions[0].data.length===4?new DataView(versions[0].data.buffer,versions[0].data.byteOffset,4).getUint32(0,true):0;
   requireMap(version===1||version===2,'Unsupported RLAY version');
   requireMap(names.length === 1, 'RLAY requires one NAME');
+  const body = chunks.findIndex(c=>c.tag==='LAYR');
+  requireMap(body>chunks.indexOf(names[0]) && body>chunks.indexOf(versions[0]), 'Layer metadata must precede LAYR');
   const map = { name: fitLayerName(decMap.decode(names[0].data)), layer: null };
   for (const {tag,data:b} of chunks) {
     if (tag !== 'LAYR') continue;

@@ -40,10 +40,22 @@ async function createMap(name='Untitled',contents=L.makeLayerFile(name),fileName
 async function openProject(p,file){await save();project=p;$('project').textContent=p.name;$('studio').href=new URL('studio/?project='+encodeURIComponent(p.id),K.MINOARC_SITE);record=null;map=null;generation++;await refreshAssets();await refreshMaps();const f=maps.find(f=>f.id===file)||maps[0];if(f)await openRecord(f);else await createMap();}
 function renderLayers(){$('mapname').value=map.name;$('present').classList.toggle('sel',presentation);$('present').textContent=presentation?'Back to editing':'Presentation';screen.style.cursor=presentation?'default':'crosshair';
  $('layerlist').replaceChildren(...slots.map((id,i)=>{const row=document.createElement('div');row.className='layerrow';const label=document.createElement('label');label.textContent=String(i+1)+(i===0?' · back':i===3?' · front':'');const sel=document.createElement('select');sel.setAttribute('aria-label','Presentation slot '+(i+1));sel.replaceChildren(option('','Empty'),...maps.filter(f=>maps.filter(m=>m.fileName===f.fileName).length===1).map(f=>option(f.fileName,f.name)));if(id&&!maps.some(f=>f.fileName===id))sel.add(option(id,'Missing layer'));sel.value=id;sel.onchange=()=>{slots[i]=sel.value;changed();};row.append(label,sel);return row;}));}
+function imageOptions(asset) {
+ const images=asset?.graphics?.images||[];
+ $('image').replaceChildren(option('','Choose image…'),...images.map((im,i)=>
+   option(i,`#${i} · “${im.name || 'Untitled'}” · ${im.w}×${im.h} px · ${im.frames.length} frame${im.frames.length===1?'':'s'}`)));
+ $('assetinfo').textContent=images.length?'Each frame sets the cell size. Any image can supply tiles.':'Choose a Pixels file containing images.';
+}
 function renderInspector(){const l=layer(),linked=!!map.links;for(const id of ['width','height','factorX','factorY','x','y','bank'])$(id).value=l[id];$('wrapX').checked=l.wrapX;$('wrapY').checked=l.wrapY;
  const select=$('graphics');select.replaceChildren(option('','Choose graphics…'),...assets.map(a=>option(a.id,a.fileName+(a.error?' (unreadable)':''))));const matches=assets.filter(a=>a.fileName===l.graphics);select.value=matches.length===1?matches[0].id:'';if(l.graphics&&matches.length!==1)select.add(option('missing','Missing or ambiguous: '+l.graphics)),select.value='missing';
- const a=assets.find(a=>a.id===select.value);sourceFile=a?.id||'';const im=$('image');im.replaceChildren(option('','Choose image…'),...(a?.graphics?.images||[]).map((s,i)=>option(i,s.name+' · '+s.w+'×'+s.h)));const resolved=L.resolveImage(l,assets);if(resolved)im.value=resolved.index;
- $('assetinfo').textContent=resolved?resolved.image.w+'×'+resolved.image.h+' pixels · '+resolved.image.frames.length+' frames':'Select a Pixels image; frame 0 is empty.';
+ const a=assets.find(a=>a.id===select.value);sourceFile=a?.id||'';imageOptions(a);
+ const resolved=L.resolveImage(l,assets);
+ if(resolved){
+   $('image').value=resolved.index;
+   const n=resolved.image.frames.length-1;
+   $('assetinfo').textContent=n ? `Cell size ${l.tw}×${l.th} px · ${n===1?'Frame 1':'Frames 1–'+n} available. Frame 0 is empty.`
+     : 'Only frame 0 exists. Layers treats it as empty. Add frame 1 in Pixels to paint with this image.';
+ }
  $('warning').textContent=linkError?'Linked layer: '+linkError+' (showing last baked map)':(l.graphics&&!L.resolveImage(l,assets)?'Source missing, ambiguous or resized. Rebind the image to fix.':'');
  for(const id of ['width','height','resize','graphics','image','paint','erase','pick','fill'])$(id).disabled=linked;
  $('editlink').hidden=$('refreshlink').hidden=!linked;
@@ -81,7 +93,7 @@ function applyZoom(){const z=num('zoom',1,4);screen.style.width=320*z+'px';scree
 for(const key of ['factorX','factorY','x','y','bank','wrapX','wrapY'])$(key).onchange=()=>{if(!map)return;snapshot();layer()[key]=key==='name'?$(key).value:key.startsWith('wrap')?$(key).checked:num(key,+$(key).min,+$(key).max);if(map.links){try{map=bakeFromFiles(map);linkError='';}catch(e){linkError=e.message;}}changed();renderAll();};
 $('mapname').onchange=()=>{snapshot();map.name=L.fitLayerName($('mapname').value.trim()||'Untitled');changed();renderAll();};
 $('resize').onclick=safe(()=>{const l=layer(),w=num('width',1,256)|0,h=num('height',1,256)|0;if((w<l.width||h<l.height)&&!confirm('Crop cells outside the new dimensions?'))return;snapshot();L.resizeMapLayer(l,w,h);changed();renderAll();});
-$('graphics').onchange=()=>{const a=assets.find(a=>a.id===$('graphics').value);sourceFile=a?.id||'';$('image').replaceChildren(option('','Choose image…'),...(a?.graphics?.images||[]).map((s,i)=>option(i,s.name+' · '+s.w+'×'+s.h)));};
+$('graphics').onchange=()=>{const a=assets.find(a=>a.id===$('graphics').value);sourceFile=a?.id||'';imageOptions(a);};
 $('image').onchange=()=>{if($('image').value!=='')bindImage(assets.find(a=>a.id===sourceFile),+$('image').value);};
 $('present').onclick=()=>{presentation=!presentation;renderLayers();changed();};
 for(const t of ['paint','erase','pick','fill'])$(t).onclick=()=>setTool(t);

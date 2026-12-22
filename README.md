@@ -29,9 +29,10 @@ the exported layer bytes.
 
 The presentation previews ordinary tiled layers and their cell/layer order;
 it does not simulate affine transforms, text layers, sprites, special blend
-modes or the console's global palette conflicts. RLAY is designed for the game-side loader and raw entries use the
-documented Minoarc tile word. File names displayed inside the layer's NAME
-chunk are limited to 64 UTF-8 bytes.
+modes or the console's global palette conflicts. The console repository provides a native reader in
+`firmware/include/minoarc_rlay.h` and four editable maps in `demos/layers_demo/`.
+Run `make test-rlay-parity` there to compare presentation and compositor pixels. Raw entries use
+the documented Minoarc tile word. Display titles are limited to 64 UTF-8 bytes.
 
 ## Build and test
 

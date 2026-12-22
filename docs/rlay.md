@@ -65,4 +65,5 @@ A game can assign the layer to any of its four slots. Presentation slot
 selections are saved separately in the editor's view state. The scroll
 defaults may be overridden by the game, as may the base palette bank.
 The editor previews regular tiled layers; a game can configure other
-video mode flags separately. The game-side SDK can load RLAY directly; no separate raw export is required.
+video mode flags separately. Minoarc provides the game-side reader in `firmware/include/minoarc_rlay.h`.
+See `docs/layer-format.md` in the console repository for loading and tests.
