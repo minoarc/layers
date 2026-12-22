@@ -1,8 +1,8 @@
-# Reusable tile layers (.rlay), version 1
+# Reusable tile layers (.rlay), versions 1 and 2
 
 RLAY uses the Minoarc chunk container (magic RLAY, container version 1,
 little-endian integers, padded chunks with CRCs, END terminator). Each file
-contains one DVER (uint32 = 1), one NAME (UTF-8 display name, at most 64 bytes), and exactly
+contains one DVER (uint32 = 1 or 2), one NAME (UTF-8 display name, at most 64 bytes), and exactly
 one LAYR chunk. No hardware layer slot or draw position is stored.
 
 LAYR payload:
@@ -10,7 +10,7 @@ LAYR payload:
 | Offset | Type | Meaning |
 |---:|---|---|
 | 0 | u8 | Reserved, 0 |
-| 1 | u8 | bit 0 enabled by default; bit 1 no wrap; others zero |
+| 1 | u8 | bit 0 enabled; bit 1 clips both axes; DVER 2 adds bit 2 clip X, bit 3 clip Y; others zero |
 | 2 | u8 | Reserved, 0 (draw position is chosen by game/presentation) |
 | 3 | u8 | Base palette bank, 0–15 |
 | 4, 6 | u16 | Map width and height in cells, 1–256 each in this version |
@@ -21,6 +21,31 @@ LAYR payload:
 | 30 | u16 | Image ordinal in the RGFX (zero-based) |
 | 32… | UTF-8 | Three strings, consecutive; no terminators |
 | after strings | u32[] | Row-major map entries, width × height; no internal padding |
+
+DVER 1 remains valid: bit 1 disables both repeat axes. DVER 2 adds
+independent axis clipping; unset axes repeat, including at negative camera
+coordinates. Writers may use DVER 1 when both axes have the same setting.
+A repeating SDK camera normalizes large scroll values by the map pixel period
+when necessary to fit the signed 16-bit TileLayer scroll fields.
+
+## Linked sections
+
+Optional private editor chunk `xLNK` is UTF-8 JSON containing
+`{"axis":"horizontal","sources":["left.rlay","right.rlay"]}` (or vertical).
+The source filenames are exact and portable, unique within a project. Join
+2–64 independent maps in order, all using the same RGFX image/ordinal and
+tile dimensions. Horizontal sections share the map height, vertical sections
+share the width. The resulting map must fit 256 × 256 cells. Source relative
+palette banks are adjusted to preserve absolute banks. The combined layer
+owns parallax, offsets, enabled and repeat axes; source camera settings are
+not applied. Nested links are not supported.
+
+LAYR always contains the entire baked map; xLNK is ignored by the native
+reader and driver. No extra hardware slots or runtime source files are needed.
+Edit source files and regenerate the linked map before using it. Layers/MCP
+refresh saved dependents on compatible source edits and offer explicit refresh
+after external edits; incompatible or missing sources retain the last valid
+bake and report an error.
 
 The map uses the console tile-entry ABI: bits 0–15 tile/frame number
 (0 is transparent/empty), 16 horizontal flip, 17 vertical flip, 18–19

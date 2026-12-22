@@ -14,7 +14,7 @@ saved project layers, back to front, and preview them with a shared camera.
   assigned in Pixels animate their mapped tiles.
 - Paint, erase, pick and flood-fill; use undo/redo, flips, square-tile rotations,
   tile priorities and relative palette banks. Pan the 320×180 preview, zoom,
-  resize the map and set scroll/parallax defaults and wrapping.
+  resize the map and set scroll/parallax defaults and independent horizontal/vertical repeating.
 - Layers are automatically stored in the same IndexedDB database as the other
   tools. Studio lists, opens, imports and exports them; graphics changes in
   another tab are picked up through the shared BroadcastChannel.
@@ -105,7 +105,9 @@ Browser support for WebMCP varies; the editor still works without it.
 | getLayer | Inspect settings and optionally the full raw map |
 | getGraphics | Inspect image dimensions, frame counts, banks and animations |
 | createLayer | Create a new independent layer |
-| configureLayer | Edit name, dimensions, wrap, enabled, parallax, offsets and bank |
+| configureLayer | Edit name, dimensions, repeat X/Y, enabled, parallax, offsets and bank |
+| linkLayers | Join independent source maps edge-to-edge into one linked layer |
+| refreshLinkedLayer | Regenerate a linked layer from its source maps |
 | bindImage | Bind a uniquely named RGFX image |
 | paintCells | Batch paint or erase explicit cells with flip, rotation, bank and priority |
 | fillArea | Fill or erase a rectangle |
@@ -122,3 +124,24 @@ first frame and column count. The preview shares the browser's regular tiled
 rendering, not the entire console compositor (sprites, text, affine modes,
 line effects and game logic are outside scope). Set showDisabled to true to
 preview disabled maps as in the editor. See docs/mcp.md for example calls.
+
+
+## Repeating and linked layers
+
+Toggle Repeat X and Repeat Y independently. To build a longer backdrop, use
+**Link maps…**, pick horizontal or vertical joining, and list the source maps
+in order. The result uses one presentation/hardware slot, and repeating
+applies to the entire joined strip. Each source remains editable; use the
+linked layer's Edit links and Refresh controls to change its composition or
+re-bake after an external edit. Compatible source edits in Layers and MCP
+automatically refresh saved dependent layers. If a source is missing or
+incompatible, the last valid baked map remains available, and the editor
+reports the source problem. Refresh before exporting from Studio after
+external file modifications.
+
+All sections must use the same RGFX image and tile dimensions, and the same
+height for a horizontal strip or width for a vertical strip. The output may
+contain up to 64 sections and fit up to 256 × 256 cells; nested linked layers
+are not supported. Parallax, scroll and repeat settings belong to the
+combined map. The file includes both the links and its normal baked map,
+so runtime loading requires only the combined RLAY and referenced RGFX.

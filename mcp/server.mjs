@@ -47,7 +47,7 @@ export function diskLayerHost(dir){
 export function makeServer(rootDir){
   const host=diskLayerHost(rootDir),api=L.makeLayerApi(host);
   const handle=makeMcpHandler({api,name:'minoarc-layers',title:'Minoarc Layers',version,
-    instructions:'Minoarc Layers: design independent .rlay tile maps referencing .rgfx images. Use listFiles, getGraphics and renderTilesPng to inspect artwork; createLayer, bindImage, configureLayer, paintCells, fillArea and floodFill save directly to disk. renderPng returns a real PNG of up to four maps back-to-front. Camera pixels, zero-based cells, 60 Hz animation ticks. Frame 0 means empty. All paths stay inside the project root. Graphics filenames must be unique. No network or shell.',
+    instructions:'Minoarc Layers: design independent .rlay tile maps referencing .rgfx images. Use listFiles, getGraphics and renderTilesPng to inspect artwork; createLayer, bindImage, configureLayer, paintCells, fillArea and floodFill save directly to disk. linkLayers joins sections into one repeating map; refreshLinkedLayer rebakes it after external source edits. configureLayer supports independent wrapX/wrapY. renderPng returns a real PNG of up to four maps back-to-front. Camera pixels, zero-based cells, 60 Hz animation ticks. Frame 0 means empty. All paths stay inside the project root. Graphics filenames must be unique. No network or shell.',
     annotations:t=>({title:t.title,readOnlyHint:t.readOnly,destructiveHint:!t.readOnly,idempotentHint:t.readOnly,openWorldHint:false})});
   return {handle,tools:handle.tools,host,api};
 }

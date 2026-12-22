@@ -10,7 +10,7 @@ check results visually before moving on.
 3. Inspect its frame sheet: renderTilesPng({"path":"graphics/world.rgfx","image":0,"start":1,"count":32,"columns":8,"scale":2})
 4. Create an independent map: createLayer({"path":"layers/trees.rlay","name":"Trees","width":40,"height":24})
 5. Bind the selected image: bindImage({"path":"layers/trees.rlay","graphics":"graphics/world.rgfx","image":0})
-6. Set parallax and wrapping: configureLayer({"path":"layers/trees.rlay","factorX":0.5,"factorY":0.5,"wrap":true})
+6. Set parallax and wrapping: configureLayer({"path":"layers/trees.rlay","factorX":0.5,"factorY":0.5,"wrapX":true,"wrapY":false})
 7. Paint a batch: paintCells({"path":"layers/trees.rlay","cells":[{"x":2,"y":5,"frame":3},{"x":3,"y":5,"frame":4,"h":true}]})
 8. See the map: renderPng({"layers":["layers/trees.rlay"],"cx":28,"cy":0,"tick":60,"scale":2})
 9. Composite: renderPng({"layers":["layers/far.rlay","layers/trees.rlay","layers/ground.rlay",""],"tick":60})
@@ -36,3 +36,21 @@ frame or palette warnings. The tile sheet returns its frame range and
 column count; an agent can infer individual frame numbers from the row
 and column. Images are real PNG MCP image content, or data URLs in the
 browser's object-returning WebMCP API variant.
+
+
+## Linked backdrops
+
+Join existing independent sections with linkLayers:
+
+```json
+{"path":"layers/skyline.rlay","name":"Skyline","axis":"horizontal","sources":["layers/skyline-a.rlay","layers/skyline-b.rlay","layers/skyline-c.rlay","layers/skyline-d.rlay"]}
+```
+
+Then configureLayer with wrapX=true and wrapY=false for horizontal-only
+repetition. Render skyline.rlay as one slot. linkLayers with replace=true
+updates an existing linked layer's sources/direction. Edit source sections
+rather than painting or resizing the combined layer. Source edits made
+through MCP automatically refresh compatible dependents. After editing
+source files outside MCP, call refreshLinkedLayer with the linked path before
+building the game. Rendering and inspection resolve the current source maps
+and report incompatible or missing sections instead of silently using them.

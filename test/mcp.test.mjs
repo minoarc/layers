@@ -30,7 +30,7 @@ function setup(t){
 async function makeMap(api,file='a.rlay'){
  await api.createLayer({path:file,name:'Test',width:2,height:2});
  await api.bindImage({path:file,graphics:'graphics/tiles.rgfx',image:0});
- await api.configureLayer({path:file,wrap:false});
+ await api.configureLayer({path:file,wrapX:false,wrapY:false});
 }
 test('local tools create, edit, inspect, render, persist and reject bad changes',async t=>{
  const {api,root,handle}=setup(t);await makeMap(api);
@@ -50,11 +50,11 @@ test('local tools create, edit, inspect, render, persist and reject bad changes'
 });
 test('pixel rendering handles animation, clipping, wrap, priority, offsets, and orientation',()=>{
  const g=fixture(),asset={fileName:'tiles.rgfx',graphics:g},l=makeLayerFile().layer;
- resizeMapLayer(l,1,1);Object.assign(l,{graphics:asset.fileName,image:'Tiles',tw:2,th:2,wrap:false});l.cells[0]=tileEntry(1,{h:true});
+ resizeMapLayer(l,1,1);Object.assign(l,{graphics:asset.fileName,image:'Tiles',tw:2,th:2,wrapX:false,wrapY:false});l.cells[0]=tileEntry(1,{h:true});
  const options={width:2,height:2,animate:false,background:0};
  assert.deepEqual([...renderLayers([l],[asset],options).argb],[0xff00ff00,0xffff0000,0xffffffff,0xff0000ff]);
  assert.deepEqual([...renderLayers([l],[asset],{...options,cx:-1}).argb],[0,0xff00ff00,0,0xffffffff]);
- l.wrap=true;assert.equal(renderLayers([l],[asset],{...options,cx:-1}).argb[0],0xffff0000);
+ l.wrapX=l.wrapY=true;assert.equal(renderLayers([l],[asset],{...options,cx:-1}).argb[0],0xffff0000);
  assert.equal(renderLayers([l],[asset],{...options,animate:true,tick:2}).argb[0],0xffffff00);
  const top={...l,cells:Uint32Array.of(tileEntry(2))};l.cells[0]=tileEntry(1,{priority:3});assert.equal(renderLayers([l,top],[asset],options).argb[0],0xffff0000);
  l.enabled=false;assert.equal(renderLayers([l],[asset],options).argb[0],0);assert.equal(renderLayers([l],[asset],{...options,showDisabled:true}).argb[0],0xffff0000);
@@ -90,11 +90,43 @@ test('classic browser bundle and local MCP produce byte-identical PNGs',async t=
  const {bundle}=await import('../lib/build-tools.mjs'),{runInNewContext}=await import('node:vm'),{fileURLToPath}=await import('node:url');
  const vm={TextEncoder,TextDecoder,Uint8Array,Uint32Array,Uint8ClampedArray,DataView,ArrayBuffer,AbortController};
  runInNewContext(bundle(fileURLToPath(new URL('..',import.meta.url)),'LAYERS'),vm);
- const map=makeLayerFile('Test');resizeMapLayer(map.layer,2,2);Object.assign(map.layer,{graphics:'tiles.rgfx',image:'Tiles',tw:2,th:2,wrap:false});map.layer.cells[0]=1;
+ const map=makeLayerFile('Test');resizeMapLayer(map.layer,2,2);Object.assign(map.layer,{graphics:'tiles.rgfx',image:'Tiles',tw:2,th:2,wrapX:false,wrapY:false});map.layer.cells[0]=1;
  const files=[{id:'g',kind:'graphics',fileName:'tiles.rgfx',bytes:writeRgfx(fixture())},{id:'l',kind:'layer',fileName:'a.rlay',bytes:writeRlay(map)}];
  const store={listFiles:async()=>files};
  const browserApi=vm.LAYERS.makeLayerApi(vm.LAYERS.browserLayerHost(store,()=>({id:'project'})));
  const registered=[];await vm.LAYERS.registerWebMcp(browserApi,{window:{toolManager:{registerTool:t=>registered.push(t)}}}).ready;
  const actual=await registered.find(t=>t.name==='renderPng').execute(opts);
  assert.equal(actual.dataUrl,expected.dataUrl);
+});
+
+test('four horizontal linked sections occupy one baked map and repeat as a whole',async t=>{
+ const {api,root}=setup(t);
+ for(let i=0;i<4;i++){await makeMap(api,'section'+i+'.rlay');await api.paintCells({path:'section'+i+'.rlay',cells:[{x:0,y:0,frame:i%2+1}]});}
+ const sources=Array.from({length:4},(_,i)=>'section'+i+'.rlay');
+ await api.linkLayers({path:'long.rlay',axis:'horizontal',sources,name:'Skyline'});
+ await api.configureLayer({path:'long.rlay',wrapX:true,wrapY:false});
+ const l=await api.getLayer({path:'long.rlay',cells:true});
+ assert.equal(l.layer.width,8);assert.equal(l.layer.height,2);assert.deepEqual(l.links.sources,sources);
+ assert.deepEqual(l.layer.cells.slice(0,8),[1,0,2,0,1,0,2,0]);
+ const image=png(await api.renderPng({layers:['long.rlay'],width:20,height:8,scale:1,animate:false,transparent:true}));
+ assert.equal(image.argb[0],0xffff0000);assert.equal(image.argb[4],0xffffff00);assert.equal(image.argb[16],0xffff0000);assert.equal(image.argb[4*20],0);
+ const edit=await api.paintCells({path:'section0.rlay',cells:[{x:0,y:0,frame:2}]});assert.deepEqual(edit.refreshed,['long.rlay']);
+ const baked=readRlay(new Uint8Array(fs.readFileSync(path.join(root,'long.rlay'))));assert.equal(baked.layer.cells[0],2);
+ await assert.rejects(api.paintCells({path:'long.rlay',cells:[{x:0,y:0,frame:1}]}),/source sections/);
+ await assert.rejects(api.linkLayers({path:'nested.rlay',axis:'horizontal',sources:['long.rlay','section0.rlay']}),/nested/);
+ await api.linkLayers({path:'vertical.rlay',axis:'vertical',sources:['section0.rlay','section1.rlay']});
+ assert.equal((await api.getLayer({path:'vertical.rlay'})).layer.height,4);
+ const resized=await api.configureLayer({path:'section0.rlay',height:3});assert(resized.warnings.some(w=>w.includes('long.rlay')));
+ await assert.rejects(api.refreshLinkedLayer({path:'long.rlay'}),/perpendicular/);
+ assert.equal(readRlay(new Uint8Array(fs.readFileSync(path.join(root,'long.rlay')))).layer.width,8);
+});
+test('linked sources preserve absolute palette banks despite different base banks',async t=>{
+ const {api}=setup(t);
+ await makeMap(api,'a.rlay');await makeMap(api,'b.rlay');
+ await api.configureLayer({path:'a.rlay',bank:2});await api.configureLayer({path:'b.rlay',bank:5});
+ await api.paintCells({path:'a.rlay',cells:[{x:0,y:0,frame:1,bank:3}]});await api.paintCells({path:'b.rlay',cells:[{x:0,y:0,frame:2,bank:6}]});
+ await api.linkLayers({path:'combined.rlay',axis:'horizontal',sources:['a.rlay','b.rlay']});
+ await api.configureLayer({path:'combined.rlay',bank:7});
+ const l=(await api.getLayer({path:'combined.rlay',cells:true})).layer;
+ assert.equal((l.bank+((l.cells[0]>>>20)&15))&15,5);assert.equal((l.bank+((l.cells[2]>>>20)&15))&15,11);
 });
