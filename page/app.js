@@ -39,19 +39,16 @@ function renderAll(){renderLayers();renderInspector();$('undo').disabled=!histor
 function bindImage(a,index){const im=a?.graphics?.images[index];if(!im)return;if(layer().cells.some(Boolean)&&(layer().graphics!==a.fileName||layer().image!==im.name||layer().tw!==im.w||layer().th!==im.h)&&!confirm('Keep existing tile indices when changing graphics? They may show different artwork.')){renderInspector();return;}
  if(assets.filter(f=>f.fileName===a.fileName).length!==1){status('Rename duplicate graphics files in Studio before using them.',true);renderInspector();return;}
  snapshot();Object.assign(layer(),{graphics:a.fileName,image:im.name,ordinal:index,tw:im.w,th:im.h,bank:im.bank});brush=1;page=0;cache.clear();changed();renderAll();}
-function tileCanvas(res,frame,bank,orientation=0){const key=[res.a.id,res.index,frame,bank,orientation].join(':');if(cache.has(key))return cache.get(key);const im=res.image,p=im.frames[frame];if(!p)return null;
- const c=document.createElement('canvas');c.width=im.w;c.height=im.h;const cx=c.getContext('2d'),d=cx.createImageData(im.w,im.h),pal=L.bankColours(res.a.graphics,bank);if(im.format===2&&!pal)return null;
- for(let y=0;y<im.h;y++)for(let x=0;x<im.w;x++){let sx=orientation&1?im.w-1-x:x,sy=orientation&2?im.h-1-y:y;if(orientation&4&&im.w===im.h)[sx,sy]=[sy,im.h-1-sx];const col=L.valueToArgb(im.format,p[sy*im.w+sx],pal),i=(y*im.w+x)*4;d.data.set([(col>>>16)&255,(col>>>8)&255,col&255,col>>>24],i);}
- cx.putImageData(d,0,0);if(cache.size>=256)cache.delete(cache.keys().next().value);cache.set(key,c);return c;}
+function tileCanvas(res,frame,bank,orientation=0){const key=[res.a.id,res.index,frame,bank,orientation].join(':');if(cache.has(key))return cache.get(key);const im=res.image,p=L.rasterTile(res,frame,bank,orientation);if(!p)return null;
+ const c=document.createElement('canvas');c.width=im.w;c.height=im.h;const cx=c.getContext('2d'),d=cx.createImageData(im.w,im.h);d.data.set(L.layerRgba(p));cx.putImageData(d,0,0);if(cache.size>=256)cache.delete(cache.keys().next().value);cache.set(key,c);return c;}
 function renderTiles(){const l=layer(),res=L.resolveImage(l,assets),n=res?.image.frames.length||1;page=Math.min(page,Math.floor((n-1)/60));brush=Math.min(Math.max(0,brush),n-1);$('frame').max=n-1;$('frame').value=brush;const start=page*60,end=Math.min(start+60,n);$('range').textContent=start+'–'+(end-1)+' / '+(n-1);$('prev').disabled=!page;$('next').disabled=end>=n;
  $('tiles').replaceChildren(...Array.from({length:end-start},(_,i)=>{const f=start+i,b=document.createElement('button');b.className='tile'+(f===brush?' sel':'');b.title=f?'Frame '+f:'Empty tile';const c=document.createElement('canvas');c.width=c.height=32;const tc=f&&res?tileCanvas(res,f,(l.bank+num('brushbank',0,15))&15):null;if(tc){const cctx=c.getContext('2d');cctx.imageSmoothingEnabled=false;const scale=Math.min(32/tc.width,32/tc.height);cctx.drawImage(tc,(32-tc.width*scale)/2,(32-tc.height*scale)/2,tc.width*scale,tc.height*scale);}b.append(c,document.createTextNode(String(f)));b.onclick=()=>{brush=f;setTool('paint');renderTiles();};return b;}));}
-function offsets(l){return [Math.floor(num('cx',-1000000,1000000)*l.factorX)+l.x,Math.floor(num('cy',-1000000,1000000)*l.factorY)+l.y];}
+function offsets(l){return L.layerOffsets(l,num('cx',-1000000,1000000),num('cy',-1000000,1000000));}
 function bounds(l){const [ox,oy]=offsets(l);return [ox,oy,Math.floor(ox/l.tw),Math.floor(oy/l.th),Math.ceil((ox+320)/l.tw),Math.ceil((oy+180)/l.th)];}
-function draw(){if(!map)return;ctx.fillStyle='#080715';ctx.fillRect(0,0,320,180);
- const active=presentation?slots.map(id=>id===record.fileName?layer():previewLayers.get(id)).filter(Boolean):[layer()];
- const ordered=active.map((l,i)=>({l,i,res:L.resolveImage(l,assets),b:bounds(l)})).filter(({res})=>res);
- for(let priority=0;priority<4;priority++)for(const {l,res,b} of ordered){const [ox,oy,x0,y0,x1,y1]=b;const animations=new Map();if($('animate').checked)for(const a of res.a.graphics.anims)if(a.image===res.index&&a.tile)animations.set(a.tile,a.entries[L.animEntryAt(a,tick).entry].frame);
- for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=L.cellAt(l,x,y),e=i<0?0:l.cells[i],f=e&65535;if(!f||((e>>>18)&3)!==priority)continue;const frame=animations.get(f)??f,c=tileCanvas(res,frame,(l.bank+((e>>>20)&15))&15,((e>>>16)&3)|((e>>>22)&4));if(c)ctx.drawImage(c,x*l.tw-ox,y*l.th-oy);}}
+function draw(){if(!map)return;
+ const active=presentation?slots.map(id=>id===record.fileName?layer():previewLayers.get(id)):[layer()];
+ const result=L.renderLayers(active,assets,{cx:num('cx',-1000000,1000000),cy:num('cy',-1000000,1000000),tick,animate:$('animate').checked,showDisabled:!presentation});
+ const d=ctx.createImageData(320,180);d.data.set(L.layerRgba(result.argb));ctx.putImageData(d,0,0);
  if(!presentation&&$('grid').checked){const l=layer(),[ox,oy,x0,y0,x1,y1]=bounds(l);if(l.tw>=4&&l.th>=4){ctx.strokeStyle='rgba(160,160,220,.28)';ctx.beginPath();for(let x=x0;x<=x1;x++){const xx=x*l.tw-ox+.5;ctx.moveTo(xx,0);ctx.lineTo(xx,180);}for(let y=y0;y<=y1;y++){const yy=y*l.th-oy+.5;ctx.moveTo(0,yy);ctx.lineTo(320,yy);}ctx.stroke();}}
 }
 function setTool(t){tool=t;for(const k of ['paint','erase','pick','fill'])$(k).classList.toggle('sel',k===t);}
@@ -83,7 +80,17 @@ async function importFiles(files){for(const f of files){const bytes=new Uint8Arr
 $('disk').onchange=safe(async()=>{await importFiles([...$('disk').files]);$('disk').value='';});$('import').onclick=()=>{$('disk').accept='.rlay,.rgfx';$('disk').click();};$('importgfx').onclick=()=>{$('disk').accept='.rgfx';$('disk').click();};MinoarcFiles.onDrop(safe(importFiles));
 S.listen(safe(async msg=>{if(!project||msg.project!==project.id)return;if(msg.type==='project-deleted'){conflict=true;status('Project deleted in Studio. Export your map to keep a copy.',true);return;}if(msg.file===record?.id){if(pending||stroke){conflict=true;status('Layer changed in another tab. Export this copy before reopening.',true);return;}const f=await S.getFile(msg.file);if(f)await openRecord(f);else{conflict=true;status('Layer deleted in Studio. Export to keep a copy.',true);}}else{await refreshAssets();await refreshMaps();}}));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save().catch(e=>status(e.message,true));});window.addEventListener('beforeunload',e=>{if(pending){e.preventDefault();e.returnValue='';}});
-document.minoarc={layers:{getLayer:()=>L.readRlay(L.writeRlay(map)),save,exportLayer:()=>L.writeRlay(map),getProject:()=>project}};
-async function boot(){await S.open();S.persist();const a=K.readAddress('layer',location.search),p=a.project&&await S.getProject(a.project);await openProject(p||await MinoarcPicker.ask({kind:'layer',one:'layer',many:'layers',unknown:a.project}),a.file);setInterval(()=>{tick=Math.floor(performance.now()*0.06);draw();},50);}
+const webHost=L.browserLayerHost(S,()=>project,{
+ async flush(){if(stroke)throw Error('Finish the current paint stroke first');await save();if(conflict||pending)throw Error('Resolve unsaved layer changes before using tools');},
+ async writeActive(previous,bytes){
+   if(record?.id!==previous.id)return false;
+   if(stroke||pending||conflict||record.updated!==previous.updated)throw Error('Active layer changed since it was read');
+   snapshot();map=L.readRlay(bytes);cache.clear();changed();renderAll();await save();if(conflict||pending)throw Error('Layer could not be saved');await refreshMaps();return true;
+ },
+ async afterWrite(){await refreshMaps();renderAll();}
+});
+const layerApi=L.makeLayerApi(webHost);
+document.minoarc={layers:{...layerApi,getLayer:input=>input===undefined?L.readRlay(L.writeRlay(map)):layerApi.getLayer(input),save,exportLayer:()=>L.writeRlay(map),getProject:()=>project}};
+async function boot(){await S.open();S.persist();const a=K.readAddress('layer',location.search),p=a.project&&await S.getProject(a.project);await openProject(p||await MinoarcPicker.ask({kind:'layer',one:'layer',many:'layers',unknown:a.project}),a.file);L.registerWebMcp(layerApi,{window,document,navigator});setInterval(()=>{tick=Math.floor(performance.now()*0.06);draw();},50);}
 boot().catch(e=>status(e.message,true));
 })();

@@ -5,6 +5,12 @@
   "description": "Minoarc's four-layer tile map editor",
   "license": "GPL-3.0-only",
   "type": "module",
-  "engines": { "node": ">=24.22.1" },
-  "scripts": { "build": "node scripts/build.mjs", "test": "node --test test/*.test.mjs" }
+  "engines": {
+    "node": ">=24.22.1"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "mcp": "node mcp/server.mjs"
+  }
 }

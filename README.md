@@ -58,3 +58,67 @@ in src/rgfx.js, src/pixels.js and src/quantize.js are unchanged copies from
 sync with Pixels as its format evolves.
 
 GPL-3.0-only. See LICENSE.
+
+## AI tools (MCP and WebMCP)
+
+The editor, local MCP and WebMCP share the same tool table and software
+preview renderer. No dependencies or server are needed for the static editor.
+
+Run the local MCP server over stdio (Node 24.22.1+):
+
+```sh
+npm run mcp -- --root /path/to/game/project
+# or: node /path/to/layers/mcp/server.mjs --root /path/to/game/project
+```
+
+Example MCP client configuration (substitute absolute paths):
+
+```json
+{
+  "mcpServers": {
+    "minoarc-layers": {
+      "command": "node",
+      "args": ["/path/to/layers/mcp/server.mjs", "--root", "/path/to/game/project"]
+    }
+  }
+}
+```
+
+The client discovers the tools using MCP. Local edits save directly to .rlay
+files inside the root; existing files are never replaced by createLayer.
+RGFX files are read-only, and the same portable graphics filename must be
+unique under the selected root. Subfolders are supported; use paths returned
+by listFiles. The root file helper refuses paths outside the root (including
+escaping symbolic links). Review direct file edits with version control.
+
+In the deployed editor, WebMCP registers automatically once a Studio project
+is open, on browsers that expose a supported WebMCP interface. Tools operate
+on that project's exact IndexedDB filenames, not the local filesystem, and
+writes use the same Studio store and change notifications as the editor.
+The active layer receives an undo step. Other files are saved directly.
+The API can also be called via document.minoarc.layers.call(name, arguments).
+Browser support for WebMCP varies; the editor still works without it.
+
+| Tool | Purpose |
+| --- | --- |
+| listFiles | Discover available layer and graphics files |
+| getLayer | Inspect settings and optionally the full raw map |
+| getGraphics | Inspect image dimensions, frame counts, banks and animations |
+| createLayer | Create a new independent layer |
+| configureLayer | Edit name, dimensions, wrap, enabled, parallax, offsets and bank |
+| bindImage | Bind a uniquely named RGFX image |
+| paintCells | Batch paint or erase explicit cells with flip, rotation, bank and priority |
+| fillArea | Fill or erase a rectangle |
+| floodFill | Fill a connected region |
+| transformArea | Mirror or rotate a region and its tile artwork |
+| renderPng | Preview one to four layer slots, camera, zoom and animation tick |
+| renderTilesPng | Inspect a range of frames in a tile sheet |
+
+The render tools return real PNG image content in local MCP and compatible
+WebMCP interfaces (the shared helper uses a PNG data URL for APIs that return
+objects). The image is generated from live .rlay and .rgfx data, not a screenshot
+of browser chrome. Frame 0 is always empty; tile-sheet metadata identifies the
+first frame and column count. The preview shares the browser's regular tiled
+rendering, not the entire console compositor (sprites, text, affine modes,
+line effects and game logic are outside scope). Set showDisabled to true to
+preview disabled maps as in the editor. See docs/mcp.md for example calls.
