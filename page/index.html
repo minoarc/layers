@@ -12,12 +12,14 @@ header a{color:var(--inst);text-decoration:none} select,input{min-width:0;paddin
 <header><h1><!--MINOARC_LOGO--> Layers</h1><a id="studio" href="https://minoarc.com/studio/">Studio ↗</a><span class="sep"></span><button id="project">Project…</button><select id="maps" aria-label="Layer"></select><button id="new" class="add">New layer</button><button id="import">Import…</button><button id="export" class="edit">Export layer</button><input id="disk" type="file" accept=".rlay,.rgfx" multiple hidden></header>
 <main>
 <aside class="left">
-<h2>Layer</h2><input id="mapname" aria-label="Layer name" maxlength="80">
+<h2>Layer</h2><input id="mapname" aria-label="Layer name" maxlength="64" title="Up to 64 UTF-8 bytes">
 <h2>Dimensions</h2>
 <div class="field"><label for="width">Width (cells)</label><input id="width" type="number" min="1" max="256"><label for="height">Height (cells)</label><input id="height" type="number" min="1" max="256"></div>
 <button id="resize">Resize map</button>
-<div class="field"><label for="wrap">Wrap edges</label><input id="wrap" type="checkbox"><label for="factorX">Parallax X</label><input id="factorX" type="number" step=".1" min="-32" max="32"><label for="factorY">Parallax Y</label><input id="factorY" type="number" step=".1" min="-32" max="32"><label for="x">Offset X</label><input id="x" type="number" min="-32768" max="32767"><label for="y">Offset Y</label><input id="y" type="number" min="-32768" max="32767"><label for="bank">Base palette</label><input id="bank" type="number" min="0" max="15"></div>
+<div class="field"><label for="wrapX">Repeat X</label><input id="wrapX" type="checkbox"><label for="wrapY">Repeat Y</label><input id="wrapY" type="checkbox"><label for="factorX">Parallax X</label><input id="factorX" type="number" step=".1" min="-32" max="32"><label for="factorY">Parallax Y</label><input id="factorY" type="number" step=".1" min="-32" max="32"><label for="x">Offset X</label><input id="x" type="number" min="-32768" max="32767"><label for="y">Offset Y</label><input id="y" type="number" min="-32768" max="32767"><label for="bank">Base palette</label><input id="bank" type="number" min="0" max="15"></div>
 <button id="raw">Export raw layer (.bin)</button>
+<h2>Linked sections</h2><p id="linkinfo" class="muted">Join independent maps into one layer.</p>
+<div class="row"><button id="newlink">Link maps…</button><button id="editlink" hidden>Edit links…</button><button id="refreshlink" hidden>Refresh</button></div>
 <h2>Presentation</h2><p class="muted">Choose up to four project layers, back to front. Slot order is only for this preview.</p><div id="layerlist" class="layerlist"></div>
 </aside>
 <section class="workspace">
@@ -32,6 +34,13 @@ header a{color:var(--inst);text-decoration:none} select,input{min-width:0;paddin
 <h2>Brush</h2><div class="row"><label class="inline"><input id="hflip" type="checkbox">Flip X</label><label class="inline"><input id="vflip" type="checkbox">Flip Y</label><label class="inline"><input id="rot" type="checkbox">Rotate 90°</label></div>
 <div class="field"><label for="brushprio">Tile priority</label><input id="brushprio" type="number" min="0" max="3" value="0"><label for="brushbank">Palette offset</label><input id="brushbank" type="number" min="0" max="15" value="0"><label for="frame">Frame</label><input id="frame" type="number" min="0" max="65535" value="1"></div>
 <div class="row"><button id="prev">←</button><span id="range" class="muted"></span><button id="next">→</button></div><div id="tiles" class="tiles"></div></aside>
-</main><footer id="status" role="status">Opening project…</footer>
+</main>
+<dialog id="linkdialog" style="max-width:min(480px,90vw);width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);padding:16px">
+<h2 id="linktitle">Link maps</h2>
+<div class="field"><label for="linkname">Name</label><input id="linkname" maxlength="64"><label for="linkaxis">Direction</label><select id="linkaxis"><option value="horizontal">Horizontal (left to right)</option><option value="vertical">Vertical (top to bottom)</option></select></div>
+<p class="muted">Sections use the same RGFX image and must match along the other axis. Their source maps remain editable.</p>
+<div id="linkrows" class="layerlist" style="max-height:45vh;overflow:auto"></div>
+<div class="row"><button id="addlinkrow">Add section</button><button id="applylink">Save linked layer</button><button id="cancellink">Cancel</button></div><p id="linkstatus" class="muted" role="status"></p>
+</dialog><footer id="status" role="status">Opening project…</footer>
 <script>/*STORE*/</script><script>/*TEXT*/</script><script>/*KINDS*/</script><script>/*PICKER*/</script><script>/*FILES*/</script><script>/*LAYERS*/</script><script>/*APP*/</script>
 </body></html>

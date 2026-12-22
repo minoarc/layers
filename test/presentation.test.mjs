@@ -12,12 +12,12 @@ test('presentation orders cells, selects animation frames and floors negative sc
   graphics.anims = [newAnim('flame',0,[{frame:1,ticks:3},{frame:2,ticks:3}],1,1)];
   const l = L.makeLayerFile().layer;
   L.resizeMapLayer(l,1,1);
-  Object.assign(l,{image:'lamp',graphics:'lamp.rgfx',tw:2,th:2,wrap:false,factorX:0.25,bank:15});
+  Object.assign(l,{image:'lamp',graphics:'lamp.rgfx',tw:2,th:2,wrapX:false,wrapY:false,factorX:0.25,bank:15});
   l.cells[0] = L.tileEntry(1,{priority:3,bank:2,rotate:true});
   const front = {...l,cells:Uint32Array.of(L.tileEntry(2))};
   const calls = [];
   L.presentLayers([l,front],[{fileName:l.graphics,graphics}],-1,0,4,(...args)=>calls.push(args));
-  assert.deepEqual(calls.map(a=>a.slice(1)),[[2,15,0,1,0],[2,1,4,1,0]]);
+  assert.deepEqual(calls.map(a=>a.slice(1,6)),[[2,15,0,1,0],[2,1,4,1,0]]);
   const [res,frame,bank,orientation] = calls[1];
   assert.deepEqual([...L.tilePixels(res,frame,bank,orientation)].map(c=>c&255),[3,1,4,2]);
 });
