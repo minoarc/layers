@@ -2,7 +2,7 @@
 
 RLAY uses the Minoarc chunk container (magic RLAY, container version 1,
 little-endian integers, padded chunks with CRCs, END terminator). Each file
-contains one DVER (uint32 = 1), one NAME (UTF-8 display name), and exactly
+contains one DVER (uint32 = 1), one NAME (UTF-8 display name, at most 64 bytes), and exactly
 one LAYR chunk. No hardware layer slot or draw position is stored.
 
 LAYR payload:
@@ -40,4 +40,4 @@ A game can assign the layer to any of its four slots. Presentation slot
 selections are saved separately in the editor's view state. The scroll
 defaults may be overridden by the game, as may the base palette bank.
 The editor previews regular tiled layers; a game can configure other
-video mode flags separately. The runtime RLAY loader is future work.
+video mode flags separately. The game-side SDK can load RLAY directly; no separate raw export is required.

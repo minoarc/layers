@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeLayerFile, readRlay, writeRlay, resizeMapLayer, tileEntry, rawLayer, resolveImage, cellAt } from '../src/map.js';
+import { fitLayerName, makeLayerFile, readRlay, writeRlay, resizeMapLayer, tileEntry, rawLayer, resolveImage, cellAt } from '../src/map.js';
 import { newGraphics, newImage, newAnim, readRgfx, writeRgfx, animEntryAt } from '../src/rgfx.js';
 import { KINDS, appUrl, kindOfFileName } from '../lib/kinds.mjs';
 
@@ -35,4 +35,13 @@ test('standalone classic-script bundle round trips without module loading', asyn
  runInNewContext(bundle(fileURLToPath(new URL('..',import.meta.url)),'LAYERS'),context);
  const api=context.LAYERS;
  assert.equal(api.readRlay(api.writeRlay(api.makeLayerFile('Trees'))).name,'Trees');
+});
+
+test('container name length is measured in UTF-8 bytes without splitting characters',()=>{
+ const name='a'.repeat(63)+'🌲';
+ assert.equal(fitLayerName(name),'a'.repeat(63));
+ const map=makeLayerFile('🌲'.repeat(20));
+ assert.equal(map.name,'🌲'.repeat(16));
+ map.name=name;
+ assert.equal(readRlay(writeRlay(map)).name,'a'.repeat(63));
 });

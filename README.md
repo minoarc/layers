@@ -29,9 +29,9 @@ the exported layer bytes.
 
 The presentation previews ordinary tiled layers and their cell/layer order;
 it does not simulate affine transforms, text layers, sprites, special blend
-modes or the console's global palette conflicts. The public layer format is
-new: the console does not yet contain a native RLAY loader. Raw entries use
-the documented Minoarc tile word.
+modes or the console's global palette conflicts. RLAY is designed for the game-side loader and raw entries use the
+documented Minoarc tile word. File names displayed inside the layer's NAME
+chunk are limited to 64 UTF-8 bytes.
 
 ## Build and test
 

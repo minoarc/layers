@@ -12,7 +12,7 @@ header a{color:var(--inst);text-decoration:none} select,input{min-width:0;paddin
 <header><h1><!--MINOARC_LOGO--> Layers</h1><a id="studio" href="https://minoarc.com/studio/">Studio ↗</a><span class="sep"></span><button id="project">Project…</button><select id="maps" aria-label="Layer"></select><button id="new" class="add">New layer</button><button id="import">Import…</button><button id="export" class="edit">Export layer</button><input id="disk" type="file" accept=".rlay,.rgfx" multiple hidden></header>
 <main>
 <aside class="left">
-<h2>Layer</h2><input id="mapname" aria-label="Layer name" maxlength="80">
+<h2>Layer</h2><input id="mapname" aria-label="Layer name" maxlength="64" title="Up to 64 UTF-8 bytes">
 <h2>Dimensions</h2>
 <div class="field"><label for="width">Width (cells)</label><input id="width" type="number" min="1" max="256"><label for="height">Height (cells)</label><input id="height" type="number" min="1" max="256"></div>
 <button id="resize">Resize map</button>

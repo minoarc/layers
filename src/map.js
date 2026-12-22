@@ -10,8 +10,18 @@ export function makeLayer() {
     width: 40, height: 24, tw: 8, th: 8, factorX: 1, factorY: 1, x: 0, y: 0,
     graphics: '', image: '', ordinal: 0, cells: new Uint32Array(40 * 24) };
 }
+// RLAY uses the common container NAME, limited to 64 UTF-8 bytes.
+export function fitLayerName(name) {
+  let result = '', bytes = 0;
+  for (const char of name) {
+    const length = encMap.encode(char).length;
+    if (bytes + length > 64) break;
+    result += char; bytes += length;
+  }
+  return result;
+}
 export function makeLayerFile(name = 'Untitled') {
-  return { name, layer: makeLayer() };
+  return { name: fitLayerName(name), layer: makeLayer() };
 }
 export function tileEntry(frame, { h = false, v = false, rotate = false, priority = 0, bank = 0 } = {}) {
   requireMap(checkInt(frame, 0, 65535) && checkInt(priority, 0, 3) && checkInt(bank, 0, 15), 'Invalid tile entry');
@@ -45,13 +55,13 @@ function encodeLayer(l, slot) {
   return bytes;
 }
 export function writeRlay(map) {
-  return writeChunks('RLAY', [{tag:'DVER',data:Uint8Array.of(1,0,0,0)}, {tag:'NAME',data:encMap.encode(map.name)}, {tag:'LAYR',data:encodeLayer(map.layer,0)}]);
+  return writeChunks('RLAY', [{tag:'DVER',data:Uint8Array.of(1,0,0,0)}, {tag:'NAME',data:encMap.encode(fitLayerName(map.name))}, {tag:'LAYR',data:encodeLayer(map.layer,0)}]);
 }
 export function readRlay(bytes) {
   const chunks = readChunks(bytes,'RLAY'), versions = chunks.filter(c=>c.tag==='DVER'), names = chunks.filter(c=>c.tag==='NAME');
   requireMap(versions.length === 1 && versions[0].data.length === 4 && new DataView(versions[0].data.buffer).getUint32(0,true) === 1, 'Unsupported RLAY version');
   requireMap(names.length === 1, 'RLAY requires one NAME');
-  const map = { name: decMap.decode(names[0].data), layer: null };
+  const map = { name: fitLayerName(decMap.decode(names[0].data)), layer: null };
   for (const {tag,data:b} of chunks) {
     if (tag !== 'LAYR') continue;
     requireMap(b.length >= 32 && b[0] === 0 && !map.layer && b[1] < 4 && b[2] === 0, 'Invalid or duplicate layer');
