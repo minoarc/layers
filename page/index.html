@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minoarc Layers</title><!--MINOARC_FAVICON-->
+<style>
+/*THEME*/
+main{flex:1;min-height:0;display:grid;grid-template-columns:230px minmax(320px,1fr) 300px}
+header a{color:var(--inst);text-decoration:none} select,input{min-width:0;padding:4px 6px} .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0} .row input[type=number]{width:76px}
+.layerlist{display:grid;gap:5px}.layerrow{display:flex;gap:6px;align-items:center}.layerrow label{flex:0 0 60px;font-size:12px;color:var(--dim)}.layerrow select{flex:1;min-width:0;width:100%}.layerrow button{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sel{outline:1px solid var(--accent);background:var(--curcell)} .field{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:5px 0;align-items:center}.field label{color:var(--dim);font-size:13px}.field select,.field input{width:100%}
+.viewport{overflow:auto;display:grid;place-items:start center;background:var(--bg);flex:1;min-height:120px;border:1px solid var(--line);padding:12px} #screen{image-rendering:pixelated;touch-action:none;cursor:crosshair;background:#080715;box-shadow:0 0 0 1px var(--faint)} .workspace{display:flex;flex-direction:column;overflow:hidden}.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.tile{padding:4px;display:grid;place-items:center;gap:1px;font:10px var(--mono)} .tile canvas{width:32px;height:32px;object-fit:contain;image-rendering:pixelated;background:repeating-conic-gradient(#28213e 0% 25%,#171228 0% 50%) 0/12px 12px}.muted{color:var(--dim);font-size:12px}.warn{color:var(--warn)} #warning{white-space:pre-wrap} #mapname{width:100%}
+@media(max-width:960px){main{grid-template-columns:190px minmax(0,1fr);overflow:auto}.right{grid-column:1/-1;border-top:1px solid var(--line)}.workspace{min-height:500px}.tiles{grid-template-columns:repeat(auto-fill,minmax(48px,1fr))}}
+</style></head><body>
+<header><h1><!--MINOARC_LOGO--> Layers</h1><a id="studio" href="https://minoarc.com/studio/">Studio ↗</a><span class="sep"></span><button id="project">Project…</button><select id="maps" aria-label="Layer"></select><button id="new" class="add">New layer</button><button id="import">Import…</button><button id="export" class="edit">Export layer</button><input id="disk" type="file" accept=".rlay,.rgfx" multiple hidden></header>
+<main>
+<aside class="left">
+<h2>Layer</h2><input id="mapname" aria-label="Layer name" maxlength="80">
+<h2>Dimensions</h2>
+<div class="field"><label for="width">Width (cells)</label><input id="width" type="number" min="1" max="256"><label for="height">Height (cells)</label><input id="height" type="number" min="1" max="256"></div>
+<button id="resize">Resize map</button>
+<div class="field"><label for="wrap">Wrap edges</label><input id="wrap" type="checkbox"><label for="factorX">Parallax X</label><input id="factorX" type="number" step=".1" min="-32" max="32"><label for="factorY">Parallax Y</label><input id="factorY" type="number" step=".1" min="-32" max="32"><label for="x">Offset X</label><input id="x" type="number" min="-32768" max="32767"><label for="y">Offset Y</label><input id="y" type="number" min="-32768" max="32767"><label for="bank">Base palette</label><input id="bank" type="number" min="0" max="15"></div>
+<button id="raw">Export raw layer (.bin)</button>
+<h2>Presentation</h2><p class="muted">Choose up to four project layers, back to front. Slot order is only for this preview.</p><div id="layerlist" class="layerlist"></div>
+</aside>
+<section class="workspace">
+<div class="row"><button id="paint" class="sel">Paint</button><button id="erase">Erase</button><button id="pick">Pick</button><button id="fill">Fill</button><span class="sep"></span><button id="undo">Undo</button><button id="redo">Redo</button><label class="inline"><input id="grid" type="checkbox" checked>Grid</label><button id="present">Presentation</button></div>
+<div class="row"><label class="inline">View X <input id="cx" type="number" value="0" step="8"></label><label class="inline">Y <input id="cy" type="number" value="0" step="8"></label><label class="inline">Zoom <select id="zoom"><option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option><option value="4">4×</option></select></label><label class="inline"><input id="animate" type="checkbox" checked>Animate</label><span id="coords" class="muted"></span></div>
+<div class="viewport"><canvas id="screen" width="320" height="180" aria-label="Tile layer editor"></canvas></div>
+<p id="warning" class="muted"></p>
+</section>
+<aside class="right"><h2>Graphics source</h2>
+<div class="field"><label for="graphics">RGFX file</label><select id="graphics"></select><label for="image">Image</label><select id="image"></select></div>
+<p class="muted" id="assetinfo">Select a Pixels image from this project.</p><button id="importgfx" class="add">Import graphics…</button>
+<h2>Brush</h2><div class="row"><label class="inline"><input id="hflip" type="checkbox">Flip X</label><label class="inline"><input id="vflip" type="checkbox">Flip Y</label><label class="inline"><input id="rot" type="checkbox">Rotate 90°</label></div>
+<div class="field"><label for="brushprio">Tile priority</label><input id="brushprio" type="number" min="0" max="3" value="0"><label for="brushbank">Palette offset</label><input id="brushbank" type="number" min="0" max="15" value="0"><label for="frame">Frame</label><input id="frame" type="number" min="0" max="65535" value="1"></div>
+<div class="row"><button id="prev">←</button><span id="range" class="muted"></span><button id="next">→</button></div><div id="tiles" class="tiles"></div></aside>
+</main><footer id="status" role="status">Opening project…</footer>
+<script>/*STORE*/</script><script>/*TEXT*/</script><script>/*KINDS*/</script><script>/*PICKER*/</script><script>/*FILES*/</script><script>/*LAYERS*/</script><script>/*APP*/</script>
+</body></html>
